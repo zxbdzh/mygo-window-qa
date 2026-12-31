@@ -1,16 +1,32 @@
-# MyGo Window QA
+# MyGo Window QA · Headless UI debugging for AI agents
 
 [![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-00776D?style=flat-square&labelColor=152F39)](https://github.com/zxbdzh/mygo-window-qa/releases/tag/v0.1.0)
 [![MIT license](https://img.shields.io/badge/license-MIT-00776D?style=flat-square&labelColor=152F39)](LICENSE)
 &nbsp; **[简体中文](README.zh-CN.md)**
 
-Inspect native [MyGo](https://github.com/egoist/mygo) windows from the command line. Read the UI tree as JSON or save a PNG of what MyGo rendered, even when the window is hidden.
+Your AI coding agent can inspect a hidden native [MyGo](https://github.com/egoist/mygo) window without taking focus or sending mouse or keyboard input to your desktop.
+
+**Did a new button cover a list title?** The agent can read the UI tree to compare control bounds. With capture permission, a vision-capable agent can also check the rendered image for clipped text and verify the fix at the same window size.
 
 **[Download for Windows x64 (ZIP)](https://github.com/zxbdzh/mygo-window-qa/releases/download/v0.1.0/mygo-window-qa_0.1.0_windows_amd64.zip)** · [SHA256SUMS.txt](https://github.com/zxbdzh/mygo-window-qa/releases/download/v0.1.0/SHA256SUMS.txt) · [Quick start](#quick-start) · [Inspect your own app](#inspect-your-own-app)
 
-![Sortable list before and after a drag: Flower market moves from row 2 above Glasshouse to row 4 below Paper mill.](assets/sortable-demo.png)
+For your own app, enable MyGo’s official `automation` plugin in an authorized test build. Have the launcher start the window hidden and provide its private local socket path. This workflow assumes a Windows desktop session.
 
-**[Field Notes demo](examples/sortable) · 02 → 04 → 02** — The CLI drags **Flower market** below **Paper mill**, then restores the original order. It checks the first four rows in the UI tree after each move.
+**Give your agent this task** · [Optional SKILL.md](skills/mygo-window-qa/SKILL.md)
+
+```text
+Use mygo-window-qa with the test launcher's private socket.
+Run windows to identify the authorized window. Ask me if it's unclear.
+Use tree to check row and button bounds. Only with explicit permission,
+use capture to locate any clipped or obscured titles in the render.
+After the fix, repeat the check at the same window size.
+```
+
+**v0.1.0 is read-only for external apps.** Only `demo` interacts with the hidden example window it launches.
+
+These MyGo renders show the bundled [Field Notes example](examples/sortable) before and after a drag. The demo moves **Flower market** down and back (**02 → 04 → 02**), checking the first four rows in the UI tree after each drag.
+
+![Sortable list before and after a drag: Flower market moves from row 2 above Glasshouse to row 4 below Paper mill.](assets/sortable-demo.png)
 
 ## Quick start
 

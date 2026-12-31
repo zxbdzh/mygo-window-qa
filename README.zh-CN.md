@@ -1,16 +1,32 @@
-# MyGo Window QA
+# MyGo Window QA · 让 AI 无头调试 MyGo 界面
 
 [![版本 v0.1.0](https://img.shields.io/badge/release-v0.1.0-00776D?style=flat-square&labelColor=152F39)](https://github.com/zxbdzh/mygo-window-qa/releases/tag/v0.1.0)
 [![MIT 许可](https://img.shields.io/badge/license-MIT-00776D?style=flat-square&labelColor=152F39)](LICENSE)
 &nbsp; **[English](README.md)**
 
-用命令行检查 [MyGo](https://github.com/egoist/mygo) 原生窗口。即使窗口隐藏，也能读取 JSON 控件树，或把渲染画面保存为 PNG。
+AI 编程助手可以直接检查隐藏的 [MyGo](https://github.com/egoist/mygo) 原生窗口，不抢焦点，不操作桌面键鼠。你不用每改一次代码就切回应用、截图发给 AI。
+
+**新加的按钮会不会挡住列表标题？** AI 可以先从控件树读取坐标和尺寸。获准截图后，能看图的助手还可以对照渲染图找出被截断的文字，修复后按原窗口尺寸复查。
 
 **[下载 Windows x64 版（ZIP）](https://github.com/zxbdzh/mygo-window-qa/releases/download/v0.1.0/mygo-window-qa_0.1.0_windows_amd64.zip)** · [SHA256SUMS.txt](https://github.com/zxbdzh/mygo-window-qa/releases/download/v0.1.0/SHA256SUMS.txt) · [快速开始](#快速开始) · [检查自己的应用](#检查自己的应用)
 
-![列表拖动前后对比：左图中 Flower market 在第 2 行，位于 Glasshouse 上方；右图中它移到第 4 行，位于 Paper mill 下方。](assets/sortable-demo.png)
+调试自己的应用时，请在已授权的测试版本中启用 MyGo 官方 `automation` 插件，由启动器隐藏窗口并提供私有本地套接字（socket）路径。这里的无头调试仍以 Windows 桌面会话为前提。
 
-**[Field Notes 排序示例](examples/sortable) · 02 → 04 → 02**　工具把 **Flower market** 拖到 **Paper mill** 下方，再拖回原位。每次拖动后，都会核对控件树中前四行的顺序。
+**复制给 AI 编程助手** · [可选技能 SKILL.md](skills/mygo-window-qa/SKILL.md)
+
+```text
+用 mygo-window-qa 连接测试启动器提供的私有 socket。
+用 windows 确认已授权的窗口，目标不明确就先问我。
+用 tree 查看列表行和按钮的坐标与尺寸。仅在明确获准截图后，
+用 capture 获取渲染图，检查标题是否被截断或遮挡。
+指出问题所在，修复后按原窗口尺寸复查。
+```
+
+**v0.1.0 对外部应用只读。** 只有 `demo` 能操作自己启动的隐藏窗口。
+
+下图是[自带的 Field Notes 示例](examples/sortable)拖动前后的 MyGo 渲染图。**Flower market** 移到第 4 行后再回到原位（**02 → 04 → 02**），每次拖动后工具都核对控件树中前四行的顺序。
+
+![列表拖动前后对比：左图中 Flower market 在第 2 行，位于 Glasshouse 上方；右图中它移到第 4 行，位于 Paper mill 下方。](assets/sortable-demo.png)
 
 ## 快速开始
 
