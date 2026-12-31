@@ -1,0 +1,8 @@
+/bin/
+/dist/
+/artifacts/
+*.exe
+*.test
+*.sock
+*.png
+result.json
