@@ -1,80 +1,127 @@
-# mygo-window-qa
+# MyGo Window QA
 
-[简体中文](README.zh-CN.md)
+[![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-00776D?style=flat-square&labelColor=152F39)](https://github.com/zxbdzh/mygo-window-qa/releases/tag/v0.1.0)
+[![MIT license](https://img.shields.io/badge/license-MIT-00776D?style=flat-square&labelColor=152F39)](LICENSE)
+&nbsp; **[简体中文](README.zh-CN.md)**
 
-Inspect a native [MyGo](https://github.com/egoist/mygo) window from the command line. List windows, inspect the UI tree as JSON, or save a PNG of what MyGo rendered. The CLI talks to the app's local automation socket, not to the desktop.
+Inspect native [MyGo](https://github.com/egoist/mygo) windows from the command line. Read the UI tree as JSON or save a PNG of what MyGo rendered, even when the window is hidden.
 
-**Target: Windows x64.** Version 0.1.0 targets native MyGo `content` windows. It is not a general Windows automation tool or a WebView inspector.
+**[Download for Windows x64 (ZIP)](https://github.com/zxbdzh/mygo-window-qa/releases/download/v0.1.0/mygo-window-qa_0.1.0_windows_amd64.zip)** · [SHA256SUMS.txt](https://github.com/zxbdzh/mygo-window-qa/releases/download/v0.1.0/SHA256SUMS.txt) · [Quick start](#quick-start) · [Inspect your own app](#inspect-your-own-app)
 
-## Try the sortable list without Go
+![Sortable list before and after a drag: Flower market moves from row 2 above Glasshouse to row 4 below Paper mill.](assets/sortable-demo.png)
 
-**The binaries are unsigned.** Only run them from a trusted source, on a trusted local machine. `-app` runs the specified program with your permissions.
+**[Field Notes demo](examples/sortable) · 02 → 04 → 02** — The CLI drags **Flower market** below **Paper mill**, then restores the original order. It checks the first four rows in the UI tree after each move.
 
-1. **Download and verify.** Once [v0.1.0](https://github.com/zxbdzh/mygo-window-qa/releases/tag/v0.1.0) is published, download `mygo-window-qa_0.1.0_windows_amd64.zip` and `SHA256SUMS.txt`. In PowerShell, run this in the download folder:
+## Quick start
 
-   ```powershell
-   (Get-FileHash .\mygo-window-qa_0.1.0_windows_amd64.zip -Algorithm SHA256).Hash
-   Get-Content .\SHA256SUMS.txt
-   ```
+No Go installation required. Download the ZIP and `SHA256SUMS.txt` above into the same folder. **Both executables are unsigned.** Use a trusted source and a trusted local machine.
 
-   Extract the ZIP only if the full hash matches its entry in the list (ignore letter case). The root contains `mygo-window-qa.exe` and `sortable.exe`. The archive also includes `skills/mygo-window-qa/SKILL.md`, documentation, and license files.
+**1. Verify the ZIP.** Run in PowerShell from the download folder:
 
-2. **Run the demo** in PowerShell from the extracted folder:
+```powershell
+(Get-FileHash .\mygo-window-qa_0.1.0_windows_amd64.zip -Algorithm SHA256).Hash
+Get-Content .\SHA256SUMS.txt
+```
 
-   ```powershell
-   .\mygo-window-qa.exe demo -app .\sortable.exe -out (Join-Path $env:TEMP ("mygo-qa-"+[guid]::NewGuid()))
-   ```
+Extract only if the full hash matches the ZIP's entry, ignoring case. The archive includes `mygo-window-qa.exe`, `sortable.exe`, the optional agent skill, documentation and licenses.
 
-3. **Check the results.** Open the new `mygo-qa-…` folder under `%TEMP%`. On success, the exit code is `0` and both the terminal and `result.json` show `"ok":true`, `"step":"done"`, and `"source":"mygo-framework"`. Compare `before.png`, `after.png`, and `restored.png` for clipping or layout problems.
+**2. Run the hidden demo.** Open PowerShell in the extracted folder. Use only the bundled `sortable.exe` here: `-app` runs the specified program with your permissions.
 
-The demo tests Reverse, Reset, scrolling, and reordering in a hidden MyGo example window without sending desktop input. It moves Flower market from second to fourth place and back, checking the first four rows in the UI tree, not pixels. On failure, check stderr and `step` in `result.json` if present. Each retry needs a new output folder; the command above generates one.
+```powershell
+$out = Join-Path $env:TEMP ("mygo-qa-" + [guid]::NewGuid())
+.\mygo-window-qa.exe demo -app .\sortable.exe -out $out
+Write-Host "Exit code: $LASTEXITCODE | Results: $out"
+```
 
-To open the [example](examples/sortable) by hand, first clear any inherited `MYGO_AUTOMATION` in this PowerShell session so the upstream MyGo automation plugin doesn't start unintentionally:
+**3. Check the results.** The demo exercises Reverse, Reset, scrolling and drag-and-drop in a hidden window, then closes it.
+
+- **Automated:** A pass exits with code `0`. Both the terminal and `result.json` show `"ok":true`, `"step":"done"` and `"source":"mygo-framework"`. The demo checks that the before and after PNG files differ, not that the layout is correct.
+- **Visual:** Compare `before.png`, `after.png` and `restored.png` in the printed folder. Look for clipped names, misaligned row numbers or missing drag handles.
+
+If the check fails, read stderr and the `step` field in `result.json` if present. Rerun the whole block in step 2 to get a fresh output path.
+
+<details>
+<summary>Open the sortable list by hand</summary>
+
+Clear any inherited `MYGO_AUTOMATION` in this PowerShell session so the automation plugin doesn't start unintentionally. Then open the visible example:
 
 ```powershell
 $env:MYGO_AUTOMATION = $null
 .\sortable.exe -show
 ```
 
-## Build from source and install the optional skill
+</details>
 
-With [Go](https://go.dev/dl/) 1.27.3 or later, build both executables from the source root in PowerShell. Run the demo above from `.\bin`.
+## Commands
+
+**Access to a running app is read-only.** The CLI uses the app's local automation socket. Only `demo` sends UI actions, and only to the hidden example it launches. No command sends desktop input or takes a system screenshot.
+
+| Command | Access | Result |
+| --- | --- | --- |
+| `windows` | Read-only · app | Lists window IDs, kinds and visibility as JSON. Omits titles. |
+| `tree` | Read-only · one window | Returns roles, bounds and supported actions as JSON. Omits labels, keys and values. |
+| `capture` | Read-only · capture permission required | Saves an **unredacted** `framework.png` locally and prints JSON metadata. |
+| `demo` | Interactive · hidden example only | Reorders sample data and writes `result.json` and three PNGs on success. |
+| `version` / `help` | CLI only | Prints the version or command syntax. |
+
+For `demo` and `capture`, pass a **new local directory** to `-out`. The CLI creates it and refuses to reuse an existing one.
+
+## Inspect your own app
+
+Use a test instance you own or have explicit permission to inspect. Enable the MyGo automation plugin as in the [example source](examples/sortable/main.go) and build without `mygo_noinspector`. The CLI cannot inspect WebView pages or arbitrary Windows applications.
+
+From the folder containing `mygo-window-qa.exe`, enter the absolute local socket path your test launcher set in `MYGO_AUTOMATION`:
+
+```powershell
+$socket = Read-Host 'Absolute path to the test automation socket'
+.\mygo-window-qa.exe windows -socket $socket
+```
+
+Choose the positive ID of the authorized `content` window from `windows`, not a process ID or Windows handle. **If the target is unclear, stop.**
+
+```powershell
+$windowId = Read-Host 'MyGo window ID'
+.\mygo-window-qa.exe tree -socket $socket -window $windowId
+```
+
+Only with **explicit permission to capture that window**, run in the same session:
+
+```powershell
+$out = Join-Path $env:TEMP ("mygo-capture-" + [guid]::NewGuid())
+.\mygo-window-qa.exe capture -socket $socket -window $windowId -out $out
+Join-Path $out 'framework.png'
+```
+
+### What a capture shows
+
+`source: mygo-framework` means the PNG shows what MyGo rendered. It cannot establish what the user saw, whether another window covered it or how Windows composited the desktop. A system screenshot requires a separate tool and separate permission.
+
+Keep the socket private and the output outside synced folders. Review both PNGs and JSON before sharing. See [Security](SECURITY.md) for handling sensitive data and reporting vulnerabilities.
+
+## Installation options
+
+<details>
+<summary>Build from source or install just the CLI</summary>
+
+With [Go](https://go.dev/dl/) 1.27.3 or later, run these commands in PowerShell from the repository root:
 
 ```powershell
 go build -o .\bin\mygo-window-qa.exe ./cmd/mygo-window-qa
 go build -o .\bin\sortable.exe ./examples/sortable
 ```
 
-To install just the CLI from the checkout, run `go install ./cmd/mygo-window-qa`. If your Go binary directory is on `PATH`, `mygo-window-qa version` should print `0.1.0`. The demo still needs `sortable.exe`.
+Run step 2 of the [quick start](#quick-start) from `.\bin` using the two executables you built together.
 
-For agents that support `SKILL.md`, copy the entire [skills/mygo-window-qa](skills/mygo-window-qa) directory into the agent's skills directory without overwriting an existing skill. The [skill](skills/mygo-window-qa/SKILL.md) contains instructions only. Give the agent the trusted CLI path if it is not on `PATH`.
+To install only the CLI, run `go install ./cmd/mygo-window-qa` from the repository root. With Go's binary directory on `PATH`, `mygo-window-qa version` should print `0.1.0`. The demo still needs `sortable.exe`.
 
-## Inspect your own app
+</details>
 
-Use a test build with the MyGo automation plugin enabled, as in [the example](examples/sortable/main.go). Do not build it with `mygo_noinspector`. Only connect to an instance you own or have explicit permission to inspect.
+<details>
+<summary>Install the optional agent skill</summary>
 
-Ask the test launcher for the absolute local socket path it set in `MYGO_AUTOMATION`. The window ID comes from `windows`, not from a process ID or Windows handle.
+If your agent supports `SKILL.md`, copy the entire [skills/mygo-window-qa](skills/mygo-window-qa) folder into its skills directory without overwriting an existing skill. The [skill](skills/mygo-window-qa/SKILL.md) contains instructions only. If the CLI isn't on `PATH`, give the agent the absolute path to the trusted executable.
 
-```powershell
-$socket = Read-Host 'Absolute path to the test automation socket'
-.\bin\mygo-window-qa.exe windows -socket $socket
-$windowId = Read-Host 'ID of the authorized content window'
-.\bin\mygo-window-qa.exe tree -socket $socket -window $windowId
-```
-
-`windows` omits titles. `tree` returns structural information such as roles, bounds, and supported actions, not labels, keys, or values. If you cannot identify the target unambiguously, stop. Do not guess an ID.
-
-Only with permission to capture the window's contents:
-
-```powershell
-.\bin\mygo-window-qa.exe capture -socket $socket -window $windowId -out "$env:TEMP\mygo-capture-01"
-```
-
-## What the image proves
-
-`framework.png` is a **MyGo framework render** (`source: mygo-framework`). It can show the app's layout even when the window is hidden. It does not establish what a user saw on screen, whether another window covered it, or how Windows composited it. A system screenshot is separate evidence and requires separate permission. This CLI does not take one.
-
-The PNG is not redacted. Keep output private and review both images and JSON before sharing. See [Security](SECURITY.md) for safe handling and vulnerability reporting.
+</details>
 
 ## License
 
